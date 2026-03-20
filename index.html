@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Autopost — JayNpaExpert</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#f0f4f8; --surface:#ffffff; --surface2:#f7fafc;
+  --border:#e2e8f0; --border2:#cbd5e0;
+  --accent:#0066ff; --accent-lt:#e8f0ff; --accent2:#00b4d8;
+  --success:#059669; --success-lt:#d1fae5;
+  --expired:#dc2626; --expired-lt:#fee2e2;
+  --warn:#d97706; --warn-lt:#fef3c7;
+  --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --shadow-md:0 4px 24px rgba(0,0,0,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Sarabun',sans-serif;font-size:15px;line-height:1.6;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px;opacity:.4;pointer-events:none;z-index:0;}
+.shell{position:relative;z-index:1;}
+
+/* HEADER */
+header{background:var(--surface);border-bottom:2px solid var(--accent);box-shadow:var(--shadow);position:sticky;top:0;z-index:100;}
+.header-inner{max-width:1400px;margin:0 auto;padding:0 32px;height:68px;display:flex;align-items:center;gap:20px;}
+.brand{display:flex;align-items:center;gap:14px;flex:1;}
+.brand-icon{width:40px;height:40px;background:linear-gradient(135deg,#0066ff,#00b4d8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 0 0 4px var(--accent-lt);}
+.brand-name{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--text);line-height:1.15;}
+.brand-name em{font-style:normal;color:var(--accent);}
+.brand-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.live-pill{display:flex;align-items:center;gap:5px;background:var(--success-lt);color:var(--success);border:1px solid #6ee7b7;padding:4px 11px;border-radius:99px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:blink 1.8s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#clock{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);padding:5px 12px;border-radius:6px;}
+.refresh-btn{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px;}
+.refresh-btn:hover{background:#0052cc;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,102,255,.3);}
+
+/* MAIN */
+main{max-width:1400px;margin:0 auto;padding:28px 32px 56px;display:flex;flex-direction:column;gap:24px;}
+
+/* PAGE TITLE */
+.page-title-bar{padding-bottom:4px;}
+.page-title{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:700;letter-spacing:-.04em;color:var(--text);line-height:1;}
+.page-title em{font-style:normal;color:var(--accent);}
+.page-date{font-size:13px;color:var(--text3);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+
+/* CONFIG */
+.config-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.config-label{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);white-space:nowrap;}
+.config-card input{flex:1;min-width:280px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12px;transition:all .15s;}
+.config-card input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-lt);}
+.load-btn{background:var(--accent);color:#fff;border:none;padding:9px 22px;border-radius:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.load-btn:hover{background:#0052cc;transform:translateY(-1px);}
+
+/* SECTION HEAD */
+.section-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.section-head h2{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text2);white-space:nowrap;}
+.s-line{flex:1;height:1px;background:var(--border);}
+.s-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--accent-lt);color:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;}
+.kpi-ico{font-size:20px;margin-bottom:10px;display:block;}
+.kpi-label{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.kpi-val{font-family:'IBM Plex Mono',monospace;font-size:30px;font-weight:700;line-height:1;margin-bottom:4px;}
+.kpi-sub{font-size:11px;color:var(--text3);}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr;}}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;box-shadow:var(--shadow);}
+.chart-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.chart-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px;display:inline-block;}
+.chart-wrap{position:relative;height:210px;}
+
+/* TOP LIST */
+.top-list{display:flex;flex-direction:column;gap:5px;max-height:210px;overflow-y:auto;}
+.top-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:background .12s;}
+.top-item:hover{background:var(--accent-lt);}
+.top-rank{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;color:var(--text3);width:16px;text-align:right;flex-shrink:0;}
+.top-rank.g{color:#f59e0b;} .top-rank.s{color:#94a3b8;} .top-rank.b{color:#b45309;}
+.top-name{flex:1;font-size:13px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.top-bar-wrap{width:72px;height:4px;background:var(--border);border-radius:2px;flex-shrink:0;}
+.top-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .5s ease;}
+.top-count{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:var(--accent);min-width:24px;text-align:right;}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;box-shadow:var(--shadow);margin-bottom:12px;}
+.filter-bar input,.filter-bar select{background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:7px 11px;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:14px;transition:all .15s;}
+.filter-bar input:focus,.filter-bar select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-lt);}
+.filter-bar input[type=text]{min-width:200px;}
+.row-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);margin-left:auto;background:var(--surface2);border:1px solid var(--border);padding:4px 10px;border-radius:6px;}
+
+/* TABLE */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl thead th{background:var(--surface2);font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);padding:11px 16px;text-align:left;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap;transition:color .12s;}
+.tbl thead th:hover{color:var(--accent);}
+.tbl thead th.sort-asc::after{content:' ↑';color:var(--accent);}
+.tbl thead th.sort-desc::after{content:' ↓';color:var(--accent);}
+.tbl tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer;}
+.tbl tbody tr:last-child{border-bottom:none;}
+.tbl tbody tr:hover{background:var(--accent-lt);}
+.tbl td{padding:10px 16px;vertical-align:middle;}
+.td-date-th{font-size:14px;font-weight:600;color:var(--text);display:block;}
+.td-time{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);}
+.td-name{font-weight:600;color:var(--text);font-size:14px;}
+.td-token{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.td-device{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:99px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.05em;}
+.bs{background:var(--success-lt);color:var(--success);}
+.be{background:var(--expired-lt);color:var(--expired);}
+.bn{background:var(--warn-lt);color:var(--warn);}
+.bu{background:var(--surface2);color:var(--text3);border:1px solid var(--border);}
+
+/* PAGINATION */
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface2);}
+.page-info{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);margin-right:8px;}
+.page-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);width:30px;height:30px;border-radius:6px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.page-btn:hover:not([disabled]){border-color:var(--accent);color:var(--accent);background:var(--accent-lt);}
+.page-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;}
+.page-btn[disabled]{opacity:.3;cursor:not-allowed;}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);backdrop-filter:blur(6px);z-index:999;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:90%;max-width:680px;max-height:88vh;overflow-y:auto;padding:28px;position:relative;box-shadow:0 24px 80px rgba(0,0,0,.15);animation:mi .2s ease;}
+@keyframes mi{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.modal-close:hover{background:var(--expired-lt);color:var(--expired);border-color:var(--expired);}
+.modal-uname{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.modal-meta{font-size:12px;color:var(--text3);margin-bottom:20px;}
+.modal-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.mk{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+.mk-label{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.mk-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;}
+.hist-head{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;}
+.hist-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.hist-item:last-child{border-bottom:none;}
+.hist-dt{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);min-width:180px;}
+.hist-dev{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);min-width:70px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;box-shadow:var(--shadow-md);z-index:9999;transform:translateY(60px);opacity:0;transition:all .28s cubic-bezier(.34,1.56,.64,1);}
+.toast.show{transform:none;opacity:1;}
+.empty{text-align:center;padding:52px 20px;color:var(--text3);}
+.empty-ico{font-size:36px;margin-bottom:10px;opacity:.4;}
+.empty p{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <div class="brand-name">Dashboard Autopost <em>By JayNpaExpert</em></div>
+        <div class="brand-sub">User Activity Monitor · Real-time Log System</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+      <div id="countdownBadge" title="เวลาถึง refresh ครั้งถัดไป" style="
+        font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+        background:#f0f4f8;border:1px solid #e2e8f0;color:#475569;
+        padding:5px 12px;border-radius:6px;cursor:default;min-width:90px;text-align:center;
+        transition:all .3s;
+      ">⟳ 5:00</div>
+      <div id="clock">--:--:--</div>
+      <button class="refresh-btn" onclick="manualRefresh()">↻ รีเฟรช</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="page-title-bar">
+    <div class="page-title">Activity <em>Dashboard</em></div>
+    <div class="page-date" id="pageDate">—</div>
+  </div>
+
+  <div class="config-card">
+    <span class="config-label">API URL</span>
+    <input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="load-btn" onclick="loadData()">โหลดข้อมูล</button>
+  </div>
+
+  <!-- KPI -->
+  <div>
+    <div class="section-head"><h2>Overview</h2><div class="s-line"></div></div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-bar" style="background:var(--accent)"></div><span class="kpi-ico">📊</span><div class="kpi-label">Log ทั้งหมด</div><div class="kpi-val" id="kpiTotal" style="color:var(--accent)">—</div><div class="kpi-sub">ตลอดทุกช่วงเวลา</div></div>
+      <div class="kpi"><div class="kpi-bar" style="background:var(--accent2)"></div><span class="kpi-ico">📅</span><div class="kpi-label">วันนี้</div><div class="kpi-val" id="kpiToday" style="color:var(--accent2)">—</div><div class="kpi-sub" id="kpiTodayTh">—</div></div>
+      <div class="kpi"><div class="kpi-bar" style="background:#8b5cf6"></div><span class="kpi-ico">👥</span><div class="kpi-label">User ไม่ซ้ำ</div><div class="kpi-val" id="kpiUnique" style="color:#8b5cf6">—</div><div class="kpi-sub">distinct names</div></div>
+      <div class="kpi"><div class="kpi-bar" style="background:var(--success)"></div><span class="kpi-ico">✅</span><div class="kpi-label">SUCCESS</div><div class="kpi-val" id="kpiSuccess" style="color:var(--success)">—</div><div class="kpi-sub" id="kpiSuccessPct">—</div></div>
+      <div class="kpi"><div class="kpi-bar" style="background:var(--expired)"></div><span class="kpi-ico">⛔</span><div class="kpi-label">EXPIRED</div><div class="kpi-val" id="kpiExpired" style="color:var(--expired)">—</div><div class="kpi-sub" id="kpiExpiredPct">—</div></div>
+      <div class="kpi"><div class="kpi-bar" style="background:var(--warn)"></div><span class="kpi-ico">❓</span><div class="kpi-label">NOT FOUND</div><div class="kpi-val" id="kpiNotFound" style="color:var(--warn)">—</div><div class="kpi-sub" id="kpiNotFoundPct">—</div></div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div>
+    <div class="section-head"><h2>Statistics</h2><div class="s-line"></div></div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Login รายวัน (14 วันล่าสุด)</div><div class="chart-wrap"><canvas id="cDaily"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Login รายชั่วโมง (วันนี้)</div><div class="chart-wrap"><canvas id="cHourly"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">สัดส่วน SUCCESS / EXPIRED / NOT FOUND</div><div class="chart-wrap"><canvas id="cStatus"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Top 10 Active Users</div><div class="top-list" id="topList"></div></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div>
+    <div class="section-head"><h2>Login Logs</h2><div class="s-line"></div><span class="s-badge" id="sBadge">0</span></div>
+    <div class="filter-bar">
+      <input type="text" id="searchName" placeholder="🔍 ค้นหาชื่อ..." oninput="applyFilter()">
+      <select id="fStatus" onchange="applyFilter()"><option value="">ทุก Status</option><option value="SUCCESS">SUCCESS</option><option value="EXPIRED">EXPIRED</option><option value="NOT_FOUND">NOT FOUND</option></select>
+      <select id="fDate" onchange="applyFilter()"><option value="">ทุกวัน</option></select>
+      <select id="fDevice" onchange="applyFilter()"><option value="">ทุก Device</option></select>
+      <span class="row-count" id="rowCount">0 rows</span>
+    </div>
+    <div class="table-card">
+      <table class="tbl">
+        <thead><tr>
+          <th onclick="sortTable('date')" id="th-date">วันที่ / เวลา</th>
+          <th onclick="sortTable('name')" id="th-name">ชื่อ</th>
+          <th>Token</th>
+          <th onclick="sortTable('device')" id="th-device">Device</th>
+          <th onclick="sortTable('status')" id="th-status">Status</th>
+        </tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div class="modal-uname" id="mName">—</div>
+    <div class="modal-meta" id="mMeta">—</div>
+    <div class="modal-kpis" id="mKpis"></div>
+    <div class="hist-head">ประวัติการเข้าใช้งาน</div>
+    <div id="mHistory"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL="https://script.google.com/macros/s/AKfycbx-j4JyWDKGagX263gmndBKtunwtuWc0nB5AqlsAez8ZrFb_yeDo2sh5oigYHhfx4W0/exec";
+let allData=[],filtered=[],sortCol='date',sortDir='desc',curPage=1;
+const PG=25;
+let cD=null,cH=null,cS=null;
+
+// ── PARSE HELPERS ──
+// date: "2026-03-15" หรือ "Sun Mar 15 2026 00:00:00 GMT+0700 (Indochina Time)"
+// time: "3:10:05"    หรือ "Sat Dec 30 1899 03:10:05 GMT+0700 (Indochina Time)"
+
+function parseDate(v){
+  if(!v) return "";
+  const s = String(v).trim();
+
+  // "yyyy-MM-dd" หรือ "yyyy-M-d" → ใช้ตรงๆ
+  if(/^\d{4}-\d{1,2}-\d{1,2}/.test(s)){
+    const p = s.slice(0,10).split('-');
+    const y=parseInt(p[0]), m=parseInt(p[1]), d=parseInt(p[2]);
+    if(!isNaN(y)&&!isNaN(m)&&!isNaN(d))
+      return y+"-"+String(m).padStart(2,'0')+"-"+String(d).padStart(2,'0');
+  }
+
+  // Date string เช่น "Sun Mar 15 2026 00:00:00 GMT+0700"
+  // string ระบุ offset GMT+0700 อยู่แล้ว → parse → getTime() = UTC
+  // ต้อง +7h เพื่อดึงวันที่ถูกต้อง
+  const dt = new Date(s);
+  if(!isNaN(dt.getTime())){
+    const bkk = new Date(dt.getTime() + 7*60*60*1000);
+    return bkk.getUTCFullYear()+"-"
+      +String(bkk.getUTCMonth()+1).padStart(2,'0')+"-"
+      +String(bkk.getUTCDate()).padStart(2,'0');
+  }
+  return s;
+}
+
+function parseTime(v){
+  if(!v) return "";
+  const s = String(v).trim();
+
+  // "H:mm:ss" หรือ "HH:mm:ss" → ใช้ตรงๆ
+  if(/^\d{1,2}:\d{2}/.test(s)){
+    const p = s.split(':');
+    return String(parseInt(p[0])||0).padStart(2,'0')+":"
+      +String(parseInt(p[1])||0).padStart(2,'0')+":"
+      +(p[2]?String(parseInt(p[2])||0).padStart(2,'0'):'00');
+  }
+
+  // Date string จาก Google Sheets เช่น "Sat Dec 30 1899 03:10:05 GMT+0700 (Indochina Time)"
+  // string บอก GMT+0700 = เวลา Bangkok อยู่ใน string แล้ว
+  // แค่ regex ดึง HH:mm:ss ออกมาตรงๆ ห้ามบวก offset ซ้ำ!
+  const m = s.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+  if(m) return String(parseInt(m[1])||0).padStart(2,'0')+":"+m[2]+":"+m[3];
+
+  return s;
+}
+// ── THAI DATE ──
+const TH_M_S=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_M_F=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_D  =['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+// แปลง "2026-03-15" → "15 มี.ค. 2569" (สั้น)
+function thDate(iso){
+  if(!iso||typeof iso!=='string') return '—';
+  const p=iso.trim().slice(0,10).split('-');
+  if(p.length<3) return iso;
+  const y=parseInt(p[0]),m=parseInt(p[1]),d=parseInt(p[2]);
+  if(isNaN(y)||isNaN(m)||isNaN(d)) return iso;
+  return `${d} ${TH_M_S[m-1]||'?'} ${y+543}`;
+}
+
+// แปลง "2026-03-15" → "วันอาทิตย์ที่ 15 มีนาคม พ.ศ. 2569" (เต็ม)
+function thDateFull(iso){
+  if(!iso||typeof iso!=='string') return '—';
+  const p=iso.trim().slice(0,10).split('-');
+  if(p.length<3) return iso;
+  const y=parseInt(p[0]),m=parseInt(p[1]),d=parseInt(p[2]);
+  if(isNaN(y)||isNaN(m)||isNaN(d)) return iso;
+  const dt=new Date(y,m-1,d);
+  return `วัน${TH_D[dt.getDay()]}ที่ ${d} ${TH_M_F[m-1]||'?'} พ.ศ. ${y+543}`;
+}
+
+// แปลง "2026-03-15" + "15:30:00" → "วันที่ 15 มีนาคม 2569 เวลา 15.30 น."
+function thDateTime(iso, timeStr){
+  if(!iso||typeof iso!=='string') return '—';
+  const p=iso.trim().slice(0,10).split('-');
+  if(p.length<3) return iso;
+  const y=parseInt(p[0]),m=parseInt(p[1]),d=parseInt(p[2]);
+  if(isNaN(y)||isNaN(m)||isNaN(d)) return iso;
+  const datePart=`วันที่ ${d} ${TH_M_F[m-1]||'?'} ${y+543}`;
+  if(!timeStr||typeof timeStr!=='string') return datePart;
+  // "15:30:00" → "15.30 น."
+  const tp=timeStr.trim().split(':');
+  const h=tp[0]||'00', mn=tp[1]||'00';
+  return `${datePart} เวลา ${h}.${mn} น.`;
+}
+
+function todayISO(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ── CLOCK ──
+setInterval(()=>{ document.getElementById('clock').textContent=new Date().toLocaleTimeString('th-TH',{hour12:false}); },1000);
+document.getElementById('clock').textContent=new Date().toLocaleTimeString('th-TH',{hour12:false});
+document.getElementById('pageDate').textContent=thDateFull(todayISO());
+
+// ── TOAST ──
+function toast(msg,color){
+  const t=document.getElementById('toast');
+  t.style.borderLeftColor=color||'var(--accent)';
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ── LOAD ──
+async function loadData(){
+  const url=document.getElementById('apiUrl').value.trim();
+  if(!url){loadDemo();return;}
+  toast('กำลังโหลดข้อมูล...','var(--accent)');
+  try{
+    const res=await fetch(url);
+    const json=await res.json();
+    if(json.error) throw new Error(json.error);
+    allData=(json.data||[]).map(r=>({date:parseDate(r.date),time:parseTime(r.time),name:r.name||'',token:r.token||'',device:r.device||'unknown',status:r.status||''}));
+    proc(); toast(`โหลดสำเร็จ ${allData.length} รายการ ✓`,'var(--success)');
+  }catch(e){toast('โหลดไม่สำเร็จ — แสดง Demo Data','var(--warn)');loadDemo();}
+}
+
+function loadDemo(){
+  const names=['JAY','เต๋อเอง','พี่เอก','พี่ปุ้ย','พี่ภูมิ','เจ เฟส','JAY NOTEBOOK','พี่มิน','namfon','พี่กลาง','อุ้ม','พี่ต้น'];
+  const st=['SUCCESS','SUCCESS','SUCCESS','EXPIRED','NOT_FOUND'];
+  const dev=['unknown','mobile','PC'];
+  const rows=[];
+  for(let d=0;d<14;d++){
+    const dt=new Date(); dt.setDate(dt.getDate()-d);
+    const ds=dt.toISOString().slice(0,10);
+    for(let i=0;i<Math.floor(Math.random()*20)+5;i++){
+      const h=String(Math.floor(Math.random()*24)).padStart(2,'0');
+      const m=String(Math.floor(Math.random()*60)).padStart(2,'0');
+      const s=String(Math.floor(Math.random()*60)).padStart(2,'0');
+      rows.push({date:ds,time:`${h}:${m}:${s}`,name:names[Math.floor(Math.random()*names.length)],token:'MDAz...',device:dev[Math.floor(Math.random()*dev.length)],status:st[Math.floor(Math.random()*st.length)]});
+    }
+  }
+  allData=rows.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  proc(); toast('แสดง Demo Data — ใส่ URL จริงเพื่อโหลดข้อมูล','var(--warn)');
+}
+
+function proc(){updateKPI();updateCharts();buildOpts();applyFilter();buildTop();}
+
+// ── KPI ──
+function updateKPI(){
+  const td=todayISO(),tot=allData.length;
+  const tod=allData.filter(r=>r.date===td).length;
+  const unq=new Set(allData.map(r=>r.name).filter(Boolean)).size;
+  const suc=allData.filter(r=>r.status==='SUCCESS').length;
+  const exp=allData.filter(r=>r.status==='EXPIRED').length;
+  const nf =allData.filter(r=>r.status==='NOT_FOUND').length;
+  const pct=v=>tot?`${((v/tot)*100).toFixed(1)}%`:'0%';
+  document.getElementById('kpiTotal').textContent=tot.toLocaleString();
+  document.getElementById('kpiToday').textContent=tod.toLocaleString();
+  document.getElementById('kpiTodayTh').textContent=thDate(td);
+  document.getElementById('kpiUnique').textContent=unq;
+  document.getElementById('kpiSuccess').textContent=suc.toLocaleString();
+  document.getElementById('kpiSuccessPct').textContent=pct(suc);
+  document.getElementById('kpiExpired').textContent=exp.toLocaleString();
+  document.getElementById('kpiExpiredPct').textContent=pct(exp);
+  document.getElementById('kpiNotFound').textContent=nf.toLocaleString();
+  document.getElementById('kpiNotFoundPct').textContent=pct(nf);
+}
+
+// ── CHARTS ──
+const CO={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#475569',font:{family:'IBM Plex Mono',size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#94a3b8',font:{family:'IBM Plex Mono',size:10}},grid:{color:'#e2e8f0'}},y:{ticks:{color:'#94a3b8',font:{family:'IBM Plex Mono',size:10}},grid:{color:'#e2e8f0'}}}};
+
+function updateCharts(){
+  const d14=[];
+  for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);d14.push(d.toISOString().slice(0,10));}
+  if(cD) cD.destroy();
+  cD=new Chart(document.getElementById('cDaily'),{type:'bar',data:{labels:d14.map(d=>thDate(d)),datasets:[{label:'ทั้งหมด',data:d14.map(dt=>allData.filter(r=>r.date===dt).length),backgroundColor:'rgba(0,102,255,.12)',borderColor:'#0066ff',borderWidth:1.5,borderRadius:4},{label:'Success',data:d14.map(dt=>allData.filter(r=>r.date===dt&&r.status==='SUCCESS').length),backgroundColor:'rgba(5,150,105,.12)',borderColor:'#059669',borderWidth:1.5,borderRadius:4}]},options:{...CO}});
+  const td=todayISO();
+  if(cH) cH.destroy();
+  cH=new Chart(document.getElementById('cHourly'),{type:'line',data:{labels:Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00'),datasets:[{label:'Logins',data:Array.from({length:24},(_,h)=>allData.filter(r=>r.date===td&&r.time.startsWith(String(h).padStart(2,'0'))).length),borderColor:'#0066ff',backgroundColor:'rgba(0,102,255,.06)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#0066ff'}]},options:{...CO,plugins:{...CO.plugins,legend:{display:false}}}});
+  const suc=allData.filter(r=>r.status==='SUCCESS').length;
+  const exp=allData.filter(r=>r.status==='EXPIRED').length;
+  const nf =allData.filter(r=>r.status==='NOT_FOUND').length;
+  if(cS) cS.destroy();
+  cS=new Chart(document.getElementById('cStatus'),{type:'doughnut',data:{labels:['SUCCESS','EXPIRED','NOT FOUND'],datasets:[{data:[suc,exp,nf],backgroundColor:['rgba(5,150,105,.8)','rgba(220,38,38,.8)','rgba(217,119,6,.8)'],borderColor:['#059669','#dc2626','#d97706'],borderWidth:2,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#475569',font:{family:'IBM Plex Mono',size:10},padding:14}}}}});
+}
+
+// ── TOP ──
+function buildTop(){
+  const cnt={};
+  allData.forEach(r=>{if(r.name) cnt[r.name]=(cnt[r.name]||0)+1;});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const max=top[0]?.[1]||1;
+  document.getElementById('topList').innerHTML=top.length?top.map(([n,c],i)=>`<div class="top-item" onclick="openModal('${n.replace(/'/g,"\\'")}')"><span class="top-rank ${i===0?'g':i===1?'s':i===2?'b':''}">${i+1}</span><span class="top-name">${n}</span><div class="top-bar-wrap"><div class="top-bar" style="width:${(c/max*100).toFixed(1)}%"></div></div><span class="top-count">${c}</span></div>`).join(''):'<div class="empty"><div class="empty-ico">📭</div><p>NO DATA</p></div>';
+}
+
+// ── FILTER OPTS ──
+function buildOpts(){
+  const dates=[...new Set(allData.map(r=>r.date).filter(Boolean))].sort().reverse();
+  const devs =[...new Set(allData.map(r=>r.device).filter(Boolean))].sort();
+  document.getElementById('fDate').innerHTML='<option value="">ทุกวัน</option>'+dates.map(d=>`<option value="${d}">วันที่ ${thDate(d)}</option>`).join('');
+  document.getElementById('fDevice').innerHTML='<option value="">ทุก Device</option>'+devs.map(d=>`<option value="${d}">${d}</option>`).join('');
+}
+
+// ── FILTER ──
+function applyFilter(){
+  const s=document.getElementById('searchName').value.toLowerCase().trim();
+  const st=document.getElementById('fStatus').value;
+  const dt=document.getElementById('fDate').value;
+  const dv=document.getElementById('fDevice').value;
+  filtered=allData.filter(r=>{
+    if(s&&!r.name.toLowerCase().includes(s)) return false;
+    if(st&&r.status!==st) return false;
+    if(dt&&r.date!==dt)   return false;
+    if(dv&&r.device!==dv) return false;
+    return true;
+  });
+  sortData(); curPage=1; renderTable();
+}
+
+function sortTable(col){
+  if(sortCol===col) sortDir=sortDir==='asc'?'desc':'asc';
+  else{sortCol=col;sortDir='desc';}
+  ['date','name','device','status'].forEach(c=>{const t=document.getElementById('th-'+c);if(t){t.classList.remove('sort-asc','sort-desc');}});
+  const th=document.getElementById('th-'+col);
+  if(th) th.classList.add(sortDir==='asc'?'sort-asc':'sort-desc');
+  sortData(); renderTable();
+}
+function sortData(){
+  filtered.sort((a,b)=>{
+    let va,vb;
+    if(sortCol==='date'){va=a.date+a.time;vb=b.date+b.time;}
+    else{va=(a[sortCol]||'').toLowerCase();vb=(b[sortCol]||'').toLowerCase();}
+    return(va<vb?-1:va>vb?1:0)*(sortDir==='asc'?1:-1);
+  });
+}
+
+// ── TABLE ──
+function badge(s){
+  if(s==='SUCCESS')   return '<span class="badge bs">✓ SUCCESS</span>';
+  if(s==='EXPIRED')   return '<span class="badge be">✕ EXPIRED</span>';
+  if(s==='NOT_FOUND') return '<span class="badge bn">? NOT FOUND</span>';
+  return `<span class="badge bu">${s||'—'}</span>`;
+}
+function renderTable(){
+  const tot=filtered.length,pages=Math.ceil(tot/PG)||1;
+  if(curPage>pages) curPage=pages;
+  const rows=filtered.slice((curPage-1)*PG,curPage*PG);
+  document.getElementById('rowCount').textContent=`${tot.toLocaleString()} rows`;
+  document.getElementById('sBadge').textContent=tot.toLocaleString();
+  const tb=document.getElementById('tableBody');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="5"><div class="empty"><div class="empty-ico">🔍</div><p>ไม่พบข้อมูล</p></div></td></tr>`;document.getElementById('pagination').innerHTML='';return;}
+  tb.innerHTML=rows.map(r=>`<tr onclick="openModal('${r.name.replace(/'/g,"\\'")}')"><td><span class="td-date-th">${thDate(r.date)}</span><span class="td-time">เวลา ${(r.time||'').slice(0,5)} น.</span></td><td class="td-name">${r.name||'—'}</td><td class="td-token" title="${r.token}">${r.token?r.token.slice(0,22)+'…':'—'}</td><td class="td-device">${r.device||'—'}</td><td>${badge(r.status)}</td></tr>`).join('');
+  renderPg(pages);
+}
+function renderPg(pages){
+  const pg=document.getElementById('pagination');
+  if(pages<=1){pg.innerHTML='';return;}
+  let h=`<span class="page-info">หน้า ${curPage}/${pages}</span>`;
+  h+=`<button class="page-btn" onclick="gp(1)" ${curPage===1?'disabled':''}>«</button>`;
+  h+=`<button class="page-btn" onclick="gp(${curPage-1})" ${curPage===1?'disabled':''}>‹</button>`;
+  for(let i=Math.max(1,curPage-2);i<=Math.min(pages,curPage+2);i++) h+=`<button class="page-btn ${i===curPage?'active':''}" onclick="gp(${i})">${i}</button>`;
+  h+=`<button class="page-btn" onclick="gp(${curPage+1})" ${curPage===pages?'disabled':''}>›</button>`;
+  h+=`<button class="page-btn" onclick="gp(${pages})" ${curPage===pages?'disabled':''}>»</button>`;
+  pg.innerHTML=h;
+}
+function gp(p){curPage=Math.max(1,Math.min(p,Math.ceil(filtered.length/PG)||1));renderTable();}
+
+// ── MODAL ──
+function openModal(name){
+  const rows=allData.filter(r=>r.name===name);
+  if(!rows.length) return;
+  const suc=rows.filter(r=>r.status==='SUCCESS').length;
+  const exp=rows.filter(r=>r.status==='EXPIRED').length;
+  const nf =rows.filter(r=>r.status==='NOT_FOUND').length;
+  const last=rows[0];
+  document.getElementById('mName').textContent=name;
+  document.getElementById('mMeta').textContent=`เข้าใช้ล่าสุด: ${thDateTime(last.date, last.time)}`;
+  document.getElementById('mKpis').innerHTML=`<div class="mk"><div class="mk-label">ทั้งหมด</div><div class="mk-val" style="color:var(--accent)">${rows.length}</div></div><div class="mk"><div class="mk-label">SUCCESS</div><div class="mk-val" style="color:var(--success)">${suc}</div></div><div class="mk"><div class="mk-label">EXPIRED/NOT FOUND</div><div class="mk-val" style="color:var(--expired)">${exp+nf}</div></div>`;
+  document.getElementById('mHistory').innerHTML=rows.slice(0,60).map(r=>`<div class="hist-item"><span class="hist-dt">${thDateTime(r.date, r.time)}</span><span class="hist-dev">${r.device}</span>${badge(r.status)}</div>`).join('');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(e){if(e.target===document.getElementById('overlay')) closeModalDirect();}
+function closeModalDirect(){document.getElementById('overlay').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeModalDirect();});
+
+// ── INIT ──
+let refreshCountdown = 300; // 5 นาที
+
+function updateCountdownBadge(){
+  const el = document.getElementById('countdownBadge');
+  if(!el) return;
+  const m = Math.floor(refreshCountdown/60);
+  const s = String(refreshCountdown%60).padStart(2,'0');
+  el.textContent = `⟳ ${m}:${s}`;
+  if(refreshCountdown <= 30){
+    el.style.background = '#fef3c7';
+    el.style.borderColor = '#fcd34d';
+    el.style.color = '#d97706';
+  } else if(refreshCountdown <= 60){
+    el.style.background = '#e8f0ff';
+    el.style.borderColor = '#93c5fd';
+    el.style.color = '#0066ff';
+  } else {
+    el.style.background = '#f0f4f8';
+    el.style.borderColor = '#e2e8f0';
+    el.style.color = '#475569';
+  }
+}
+
+function manualRefresh(){
+  refreshCountdown = 300; // รีเซ็ต countdown
+  updateCountdownBadge();
+  loadData();
+}
+
+window.onload=()=>{
+  document.getElementById('th-date').classList.add('sort-desc');
+  document.getElementById('apiUrl').value=API_URL;
+  loadData();
+
+  // ── AUTO REFRESH ทุก 5 นาที ──
+  setInterval(()=>{
+    refreshCountdown--;
+    if(refreshCountdown <= 0){
+      refreshCountdown = 300;
+      loadData();
+    }
+    updateCountdownBadge();
+  }, 1000);
+};
+</script>
+</body>
+</html>
